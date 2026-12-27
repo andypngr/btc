@@ -2,11 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Bitcoin Candlestick Chart</title>
+  <title>Bitcoin Yearly Candlestick Chart</title>
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
   <style>
     body {
       margin: 0;
+      background: #000;
+      color: #fff;
       font-family: system-ui, sans-serif;
     }
     #chart {
@@ -15,67 +17,102 @@
     }
     #info {
       position: absolute;
-      top: 12px;
-      left: 16px;
-      font-size: 14px;
+      top: 16px;
+      left: 20px;
+      font-size: 15px;
+      pointer-events: none;
+    }
+    #price {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      font-size: 20px;
+      font-weight: 600;
       pointer-events: none;
     }
   </style>
 </head>
 <body>
-  <div id="info">Bitcoin · 1Y · updating every 60s</div>
+  <div id="info">Bitcoin · Yearly Candles</div>
+  <div id="price">Loading…</div>
   <div id="chart"></div>
 
   <script>
     const chart = LightweightCharts.createChart(document.getElementById('chart'), {
+      layout: {
+        background: { color: '#000000' },
+        textColor: '#ffffff',
+      },
+      grid: {
+        vertLines: { color: '#1a1a1a' },
+        horzLines: { color: '#1a1a1a' },
+      },
       timeScale: {
+        borderColor: '#333',
         timeVisible: true,
       },
+      rightPriceScale: {
+        visible: false,
+      },
+      handleScroll: false,
+      handleScale: false,
+      kineticScroll: false,
     });
 
-    const series = chart.addCandlestickSeries();
+    const series = chart.addCandlestickSeries({
+      upColor: '#ffffff',              // solid white for green years
+      downColor: 'rgba(0,0,0,0)',      // hollow for red years
+      borderUpColor: '#ffffff',
+      borderDownColor: '#ffffff',      // white outline for red years
+      wickUpColor: '#ffffff',
+      wickDownColor: '#ffffff',
+    });
 
-    async function loadHistory() {
-      const res = await fetch('https://api.coingecko.com/api/v3/coins/bitcoin/ohlc?vs_currency=usd&days=365');
+    async function loadYearlyCandles() {
+      const res = await fetch('https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=max&interval=daily');
       const data = await res.json();
+      const prices = data.prices;
 
-      // CoinGecko returns [timestamp, open, high, low, close]
-      const candles = data.map(k => ({
-        time: Math.floor(k[0] / 1000),
-        open: k[1],
-        high: k[2],
-        low: k[3],
-        close: k[4],
-      }));
+      const yearly = {};
+      for (const [ts, price] of prices) {
+        const year = new Date(ts).getUTCFullYear();
+        if (!yearly[year]) {
+          yearly[year] = { open: price, high: price, low: price, close: price };
+        } else {
+          yearly[year].high = Math.max(yearly[year].high, price);
+          yearly[year].low = Math.min(yearly[year].low, price);
+          yearly[year].close = price;
+        }
+      }
+
+      const candles = Object.keys(yearly)
+        .sort()
+        .map(year => ({
+          time: `${year}-01-01`,
+          open: yearly[year].open,
+          high: yearly[year].high,
+          low: yearly[year].low,
+          close: yearly[year].close,
+        }));
 
       series.setData(candles);
       chart.timeScale().fitContent();
     }
 
-    async function updateLatest() {
+    async function updateCurrentPrice() {
       try {
-        // Get current price to update the last candle
         const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd');
-        const priceData = await res.json();
-        const currentPrice = priceData.bitcoin.usd;
-
-        // Get the last candle from the series and update its close
-        const lastCandle = series.dataByIndex(series.data().length - 1);
-        if (lastCandle) {
-          series.update({
-            ...lastCandle,
-            close: currentPrice,
-            high: Math.max(lastCandle.high, currentPrice),
-            low: Math.min(lastCandle.low, currentPrice),
-          });
-        }
+        const data = await res.json();
+        const price = data.bitcoin.usd;
+        document.getElementById('price').textContent = `$${price.toLocaleString(undefined, {maximumFractionDigits: 0})}`;
       } catch (e) {
-        console.error('Update failed', e);
+        console.error(e);
       }
     }
 
-    loadHistory();
-    setInterval(updateLatest, 60_000);
+    loadYearlyCandles();
+    updateCurrentPrice();
+    setInterval(updateCurrentPrice, 60_000);
   </script>
 </body>
 </html>
