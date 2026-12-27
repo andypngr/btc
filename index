@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Bitcoin Candlestick Chart</title>
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    body {
+      margin: 0;
+      background: #000;
+      color: #fff;
+      font-family: system-ui, sans-serif;
+    }
+    #chart {
+      width: 100vw;
+      height: 100vh;
+    }
+    #info {
+      position: absolute;
+      top: 12px;
+      left: 16px;
+      font-size: 14px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="info">Bitcoin · 1Y · updating every 60s</div>
+  <div id="chart"></div>
+
+  <script>
+    const chart = LightweightCharts.createChart(document.getElementById('chart'), {
+      layout: {
+        background: { color: '#000000' },
+        textColor: '#ffffff',
+      },
+      grid: {
+        vertLines: { color: '#222' },
+        horzLines: { color: '#222' },
+      },
+      timeScale: {
+        borderColor: '#333',
+        timeVisible: true,
+      },
+      rightPriceScale: {
+        borderColor: '#333',
+      },
+    });
+
+    const series = chart.addCandlestickSeries({
+      upColor: '#ffffff',           // solid white for green
+      downColor: 'rgba(0,0,0,0)',   // transparent fill for red
+      borderUpColor: '#ffffff',
+      borderDownColor: '#ffffff',   // white outline for red
+      wickUpColor: '#ffffff',
+      wickDownColor: '#ffffff',
+    });
+
+    async function loadHistory() {
+      const res = await fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=365');
+      const data = await res.json();
+
+      const candles = data.map(k => ({
+        time: Math.floor(k[0] / 1000),
+        open: parseFloat(k[1]),
+        high: parseFloat(k[2]),
+        low: parseFloat(k[3]),
+        close: parseFloat(k[4]),
+      }));
+
+      series.setData(candles);
+      chart.timeScale().fitContent();
+    }
+
+    async function updateLatest() {
+      try {
+        const res = await fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=2');
+        const data = await res.json();
+        const latest = data[data.length - 1];
+
+        series.update({
+          time: Math.floor(latest[0] / 1000),
+          open: parseFloat(latest[1]),
+          high: parseFloat(latest[2]),
+          low: parseFloat(latest[3]),
+          close: parseFloat(latest[4]),
+        });
+      } catch (e) {
+        console.error('Update failed', e);
+      }
+    }
+
+    loadHistory();
+    setInterval(updateLatest, 60_000); // every 60 seconds
+  </script>
+</body>
+</html>
