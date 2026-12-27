@@ -26,7 +26,7 @@
     }
     #price {
       position: absolute;
-      right: -80px;
+      right: -130px;
       font-size: 15px;
       font-weight: 600;
       pointer-events: none;
@@ -35,11 +35,22 @@
     }
     #date {
       position: absolute;
-      left: -90px;
+      left: -140px;
       font-size: 13px;
       opacity: 0.7;
       pointer-events: none;
       white-space: nowrap;
+      transform: translateY(-50%);
+    }
+    /* Extend the price line visually outside the chart */
+    #price-line-extender {
+      position: absolute;
+      left: -50px;
+      right: -50px;
+      height: 1px;
+      background: transparent;
+      pointer-events: none;
+      border-top: 1px dashed rgba(255,255,255,0.5);
       transform: translateY(-50%);
     }
   </style>
@@ -48,10 +59,13 @@
   <div id="wrapper">
     <div id="date"></div>
     <div id="price">Loading…</div>
+    <div id="price-line-extender"></div>
     <div id="chart"></div>
   </div>
 
   <script>
+    const currentYear = new Date().getFullYear();
+
     const chart = LightweightCharts.createChart(document.getElementById('chart'), {
       layout: {
         background: { color: '#000000' },
@@ -65,6 +79,13 @@
       timeScale: {
         borderColor: '#333',
         timeVisible: true,
+        tickMarkFormatter: (time) => {
+          const year = new Date(time * 1000).getUTCFullYear();
+          if (year === 2010 || year === currentYear) {
+            return year.toString();
+          }
+          return '';
+        },
       },
       rightPriceScale: {
         visible: false,
@@ -101,6 +122,7 @@
 
       document.getElementById('price').style.top = y + 'px';
       document.getElementById('date').style.top = y + 'px';
+      document.getElementById('price-line-extender').style.top = y + 'px';
     }
 
     async function loadYearlyCandles() {
