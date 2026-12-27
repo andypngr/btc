@@ -7,8 +7,6 @@
   <style>
     body {
       margin: 0;
-      background: #000;
-      color: #fff;
       font-family: system-ui, sans-serif;
     }
     #chart {
@@ -30,31 +28,12 @@
 
   <script>
     const chart = LightweightCharts.createChart(document.getElementById('chart'), {
-      layout: {
-        background: { color: '#000000' },
-        textColor: '#ffffff',
-      },
-      grid: {
-        vertLines: { color: '#222' },
-        horzLines: { color: '#222' },
-      },
       timeScale: {
-        borderColor: '#333',
         timeVisible: true,
-      },
-      rightPriceScale: {
-        borderColor: '#333',
       },
     });
 
-    const series = chart.addCandlestickSeries({
-      upColor: '#ffffff',           // solid white for green
-      downColor: 'rgba(0,0,0,0)',   // transparent fill for red
-      borderUpColor: '#ffffff',
-      borderDownColor: '#ffffff',   // white outline for red
-      wickUpColor: '#ffffff',
-      wickDownColor: '#ffffff',
-    });
+    const series = chart.addCandlestickSeries(); // default colors
 
     async function loadHistory() {
       const res = await fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=365');
@@ -91,7 +70,7 @@
     }
 
     loadHistory();
-    setInterval(updateLatest, 60_000); // every 60 seconds
+    setInterval(updateLatest, 60_000);
   </script>
 </body>
 </html>
