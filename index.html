@@ -56,6 +56,7 @@
       layout: {
         background: { color: '#000000' },
         textColor: '#ffffff',
+        attributionLogo: false,
       },
       grid: {
         vertLines: { visible: false },
@@ -132,7 +133,6 @@
       series.setData(candles);
       chart.timeScale().fitContent();
 
-      // Force log scale after data is loaded
       forceLogScale();
 
       if (seriesData.length > 0) {
