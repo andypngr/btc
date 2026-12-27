@@ -69,19 +69,25 @@
     });
 
     async function loadYearlyCandles() {
-      const res = await fetch('https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=max&interval=daily');
-      const data = await res.json();
-      const prices = data.prices;
+      // Fetch up to 1000 daily candles (covers several years of history)
+      const res = await fetch('https://tradingvibe.co/api/public/bars?symbol=BTCUSDT&interval=1d&limit=1000');
+      const { bars } = await res.json();
 
+      // Aggregate daily bars into yearly OHLC
       const yearly = {};
-      for (const [ts, price] of prices) {
-        const year = new Date(ts).getUTCFullYear();
+      for (const bar of bars) {
+        const year = new Date(bar.time * 1000).getUTCFullYear();
         if (!yearly[year]) {
-          yearly[year] = { open: price, high: price, low: price, close: price };
+          yearly[year] = {
+            open: bar.open,
+            high: bar.high,
+            low: bar.low,
+            close: bar.close,
+          };
         } else {
-          yearly[year].high = Math.max(yearly[year].high, price);
-          yearly[year].low = Math.min(yearly[year].low, price);
-          yearly[year].close = price;
+          yearly[year].high = Math.max(yearly[year].high, bar.high);
+          yearly[year].low = Math.min(yearly[year].low, bar.low);
+          yearly[year].close = bar.close;
         }
       }
 
@@ -97,21 +103,30 @@
 
       series.setData(candles);
       chart.timeScale().fitContent();
+
+      // Show current price from the latest daily close
+      if (bars.length > 0) {
+        const latest = bars[bars.length - 1];
+        document.getElementById('price').textContent =
+          `$${latest.close.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+      }
     }
 
     async function updateCurrentPrice() {
       try {
-        const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd');
-        const data = await res.json();
-        const price = data.bitcoin.usd;
-        document.getElementById('price').textContent = `$${price.toLocaleString(undefined, {maximumFractionDigits: 0})}`;
+        const res = await fetch('https://tradingvibe.co/api/public/bars?symbol=BTCUSDT&interval=1d&limit=1');
+        const { bars } = await res.json();
+        if (bars.length > 0) {
+          const latest = bars[0];
+          document.getElementById('price').textContent =
+            `$${latest.close.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+        }
       } catch (e) {
         console.error(e);
       }
     }
 
     loadYearlyCandles();
-    updateCurrentPrice();
     setInterval(updateCurrentPrice, 60_000);
   </script>
 </body>
