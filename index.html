@@ -33,7 +33,7 @@
   </style>
 </head>
 <body>
-  <div id="info">Bitcoin · Yearly Candles</div>
+  <div id="info">Bitcoin · Yearly Candles (from 2010)</div>
   <div id="price">Loading…</div>
   <div id="chart"></div>
 
@@ -60,34 +60,28 @@
     });
 
     const series = chart.addCandlestickSeries({
-      upColor: '#ffffff',              // solid white for green years
-      downColor: 'rgba(0,0,0,0)',      // hollow for red years
+      upColor: '#ffffff',
+      downColor: 'rgba(0,0,0,0)',
       borderUpColor: '#ffffff',
-      borderDownColor: '#ffffff',      // white outline for red years
+      borderDownColor: '#ffffff',
       wickUpColor: '#ffffff',
       wickDownColor: '#ffffff',
     });
 
     async function loadYearlyCandles() {
-      // Fetch up to 1000 daily candles (covers several years of history)
-      const res = await fetch('https://tradingvibe.co/api/public/bars?symbol=BTCUSDT&interval=1d&limit=1000');
-      const { bars } = await res.json();
+      const res = await fetch('https://btcdollarcostaverage.com/api/v1/prices');
+      const data = await res.json();
+      const seriesData = data.series; // [timestamp_ms, price]
 
-      // Aggregate daily bars into yearly OHLC
       const yearly = {};
-      for (const bar of bars) {
-        const year = new Date(bar.time * 1000).getUTCFullYear();
+      for (const [ts, price] of seriesData) {
+        const year = new Date(ts).getUTCFullYear();
         if (!yearly[year]) {
-          yearly[year] = {
-            open: bar.open,
-            high: bar.high,
-            low: bar.low,
-            close: bar.close,
-          };
+          yearly[year] = { open: price, high: price, low: price, close: price };
         } else {
-          yearly[year].high = Math.max(yearly[year].high, bar.high);
-          yearly[year].low = Math.min(yearly[year].low, bar.low);
-          yearly[year].close = bar.close;
+          yearly[year].high = Math.max(yearly[year].high, price);
+          yearly[year].low = Math.min(yearly[year].low, price);
+          yearly[year].close = price;
         }
       }
 
@@ -104,22 +98,22 @@
       series.setData(candles);
       chart.timeScale().fitContent();
 
-      // Show current price from the latest daily close
-      if (bars.length > 0) {
-        const latest = bars[bars.length - 1];
+      // Show latest price
+      if (seriesData.length > 0) {
+        const latestPrice = seriesData[seriesData.length - 1][1];
         document.getElementById('price').textContent =
-          `$${latest.close.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+          `$${latestPrice.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
       }
     }
 
     async function updateCurrentPrice() {
       try {
-        const res = await fetch('https://tradingvibe.co/api/public/bars?symbol=BTCUSDT&interval=1d&limit=1');
-        const { bars } = await res.json();
-        if (bars.length > 0) {
-          const latest = bars[0];
+        const res = await fetch('https://btcdollarcostaverage.com/api/v1/prices?from=' + new Date().toISOString().slice(0, 10));
+        const data = await res.json();
+        if (data.series && data.series.length > 0) {
+          const latestPrice = data.series[data.series.length - 1][1];
           document.getElementById('price').textContent =
-            `$${latest.close.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+            `$${latestPrice.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
         }
       } catch (e) {
         console.error(e);
