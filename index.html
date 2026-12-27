@@ -10,32 +10,46 @@
       background: #000;
       color: #fff;
       font-family: system-ui, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+    #wrapper {
+      width: 50vw;
+      height: 50vh;
+      position: relative;
     }
     #chart {
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
     }
     #info {
       position: absolute;
-      top: 16px;
-      left: 20px;
-      font-size: 15px;
+      top: 12px;
+      left: 16px;
+      font-size: 14px;
       pointer-events: none;
+      z-index: 2;
     }
     #price {
       position: absolute;
-      top: 16px;
-      right: 20px;
-      font-size: 20px;
+      top: 50%;
+      right: -70px;
+      transform: translateY(-50%);
+      font-size: 16px;
       font-weight: 600;
       pointer-events: none;
+      white-space: nowrap;
     }
   </style>
 </head>
 <body>
-  <div id="info">Bitcoin · Yearly Candles (from 2010)</div>
-  <div id="price">Loading…</div>
-  <div id="chart"></div>
+  <div id="wrapper">
+    <div id="info">Bitcoin · Yearly Candles</div>
+    <div id="price">Loading…</div>
+    <div id="chart"></div>
+  </div>
 
   <script>
     const chart = LightweightCharts.createChart(document.getElementById('chart'), {
@@ -44,8 +58,8 @@
         textColor: '#ffffff',
       },
       grid: {
-        vertLines: { color: '#1a1a1a' },
-        horzLines: { color: '#1a1a1a' },
+        vertLines: { visible: false },
+        horzLines: { visible: false },
       },
       timeScale: {
         borderColor: '#333',
@@ -53,6 +67,7 @@
       },
       rightPriceScale: {
         visible: false,
+        scaleMargins: { top: 0.1, bottom: 0.1 },
       },
       handleScroll: false,
       handleScale: false,
@@ -68,10 +83,12 @@
       wickDownColor: '#ffffff',
     });
 
+    let priceLine = null;
+
     async function loadYearlyCandles() {
       const res = await fetch('https://btcdollarcostaverage.com/api/v1/prices');
       const data = await res.json();
-      const seriesData = data.series; // [timestamp_ms, price]
+      const seriesData = data.series;
 
       const yearly = {};
       for (const [ts, price] of seriesData) {
@@ -98,12 +115,28 @@
       series.setData(candles);
       chart.timeScale().fitContent();
 
-      // Show latest price
       if (seriesData.length > 0) {
         const latestPrice = seriesData[seriesData.length - 1][1];
-        document.getElementById('price').textContent =
-          `$${latestPrice.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+        updatePriceLine(latestPrice);
       }
+    }
+
+    function updatePriceLine(price) {
+      document.getElementById('price').textContent =
+        `$${price.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+
+      if (priceLine) {
+        series.removePriceLine(priceLine);
+      }
+
+      priceLine = series.createPriceLine({
+        price: price,
+        color: '#ffffff',
+        lineWidth: 1,
+        lineStyle: LightweightCharts.LineStyle.Solid,
+        axisLabelVisible: false,
+        title: '',
+      });
     }
 
     async function updateCurrentPrice() {
@@ -112,8 +145,7 @@
         const data = await res.json();
         if (data.series && data.series.length > 0) {
           const latestPrice = data.series[data.series.length - 1][1];
-          document.getElementById('price').textContent =
-            `$${latestPrice.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+          updatePriceLine(latestPrice);
         }
       } catch (e) {
         console.error(e);
