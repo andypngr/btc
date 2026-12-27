@@ -67,12 +67,16 @@
       },
       rightPriceScale: {
         visible: false,
-        mode: 0, // linear
         scaleMargins: { top: 0.1, bottom: 0.1 },
       },
       handleScroll: false,
       handleScale: false,
       kineticScroll: false,
+    });
+
+    // Force linear scale
+    chart.priceScale('right').applyOptions({
+      mode: 0, // 0 = Linear, 1 = Logarithmic
     });
 
     const series = chart.addCandlestickSeries({
