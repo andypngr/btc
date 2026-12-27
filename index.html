@@ -67,7 +67,7 @@
       },
       rightPriceScale: {
         visible: false,
-        mode: 1, // logarithmic
+        mode: 0, // linear
         scaleMargins: { top: 0.1, bottom: 0.1 },
       },
       handleScroll: false,
@@ -149,7 +149,6 @@
         title: '',
       });
 
-      // Wait a frame so coordinates are ready
       requestAnimationFrame(() => positionLabels(price));
     }
 
@@ -169,7 +168,6 @@
     loadYearlyCandles();
     setInterval(updateCurrentPrice, 60_000);
 
-    // Reposition labels if window resizes
     window.addEventListener('resize', () => {
       if (priceLine) {
         const price = parseFloat(document.getElementById('price').textContent.replace(/[^0-9.]/g, ''));
