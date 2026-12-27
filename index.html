@@ -74,9 +74,9 @@
       kineticScroll: false,
     });
 
-    // Force linear scale
+    // Force logarithmic scale
     chart.priceScale('right').applyOptions({
-      mode: 0, // 0 = Linear, 1 = Logarithmic
+      mode: 1, // 1 = Logarithmic, 0 = Linear
     });
 
     const series = chart.addCandlestickSeries({
