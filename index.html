@@ -17,7 +17,7 @@
       background-size: cover;
       background-position: center;
       background-repeat: no-repeat;
-      transition: background-image 0.5s ease;
+      transition: background-image 0.6s ease;
     }
     #overlay {
       position: fixed;
@@ -75,11 +75,11 @@
   </div>
 
   <script>
-    // Random Unsplash background every 10 seconds
+    // Reliable random background (Picsum / Unsplash images)
     function updateBackground() {
-      const width = window.innerWidth;
-      const height = window.innerHeight;
-      const url = `https://source.unsplash.com/random/${width}x${height}/?nature,landscape,architecture&sig=${Date.now()}`;
+      const width = Math.max(window.innerWidth, 1200);
+      const height = Math.max(window.innerHeight, 800);
+      const url = `https://picsum.photos/${width}/${height}?random=${Date.now()}`;
       document.body.style.backgroundImage = `url(${url})`;
     }
     updateBackground();
