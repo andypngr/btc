@@ -67,16 +67,12 @@
       },
       rightPriceScale: {
         visible: false,
+        mode: LightweightCharts.PriceScaleMode.Logarithmic,
         scaleMargins: { top: 0.1, bottom: 0.1 },
       },
       handleScroll: false,
       handleScale: false,
       kineticScroll: false,
-    });
-
-    // Force logarithmic scale
-    chart.priceScale('right').applyOptions({
-      mode: 1, // 1 = Logarithmic, 0 = Linear
     });
 
     const series = chart.addCandlestickSeries({
@@ -86,9 +82,17 @@
       borderDownColor: '#ffffff',
       wickUpColor: '#ffffff',
       wickDownColor: '#ffffff',
+      priceScaleId: 'right',
     });
 
     let priceLine = null;
+
+    function forceLogScale() {
+      chart.priceScale('right').applyOptions({
+        mode: LightweightCharts.PriceScaleMode.Logarithmic,
+        visible: false,
+      });
+    }
 
     function positionLabels(price) {
       const y = series.priceToCoordinate(price);
@@ -128,6 +132,9 @@
       series.setData(candles);
       chart.timeScale().fitContent();
 
+      // Force log scale after data is loaded
+      forceLogScale();
+
       if (seriesData.length > 0) {
         const latestPrice = seriesData[seriesData.length - 1][1];
         updatePriceLine(latestPrice);
@@ -153,7 +160,10 @@
         title: '',
       });
 
-      requestAnimationFrame(() => positionLabels(price));
+      requestAnimationFrame(() => {
+        forceLogScale();
+        positionLabels(price);
+      });
     }
 
     async function updateCurrentPrice() {
@@ -175,9 +185,14 @@
     window.addEventListener('resize', () => {
       if (priceLine) {
         const price = parseFloat(document.getElementById('price').textContent.replace(/[^0-9.]/g, ''));
-        if (!isNaN(price)) positionLabels(price);
+        if (!isNaN(price)) {
+          forceLogScale();
+          positionLabels(price);
+        }
       }
     });
   </script>
 </body>
 </html>
+
+Push this and check if it now shows as log (early years should be much more visible and the growth curve should look more even). Let me know what you see.
