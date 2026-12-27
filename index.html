@@ -17,7 +17,7 @@
       background-size: cover;
       background-position: center;
       background-repeat: no-repeat;
-      transition: background-image 0.6s ease;
+      transition: background-image 0.4s ease;
     }
     #overlay {
       position: fixed;
@@ -75,21 +75,24 @@
   </div>
 
   <script>
-    // Reliable random background (Picsum / Unsplash images)
+    // Preload next background so there's no black flash
     function updateBackground() {
       const width = Math.max(window.innerWidth, 1200);
       const height = Math.max(window.innerHeight, 800);
       const url = `https://picsum.photos/${width}/${height}?random=${Date.now()}`;
-      document.body.style.backgroundImage = `url(${url})`;
+
+      const img = new Image();
+      img.onload = () => {
+        document.body.style.backgroundImage = `url(${url})`;
+      };
+      img.src = url;
     }
     updateBackground();
     setInterval(updateBackground, 10_000);
 
-    const currentYear = new Date().getFullYear();
-
     const chart = LightweightCharts.createChart(document.getElementById('chart'), {
       layout: {
-        background: { color: '#000000' },
+        background: { color: 'rgba(0, 0, 0, 0.75)' },
         textColor: '#ffffff',
         attributionLogo: false,
       },
@@ -100,13 +103,6 @@
       timeScale: {
         borderColor: '#333',
         timeVisible: true,
-        tickMarkFormatter: (time) => {
-          const year = new Date(time * 1000).getUTCFullYear();
-          if (year === 2010 || year === currentYear) {
-            return year.toString();
-          }
-          return '';
-        },
       },
       rightPriceScale: {
         visible: false,
