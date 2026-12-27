@@ -24,29 +24,29 @@
       width: 100%;
       height: 100%;
     }
-    #info {
-      position: absolute;
-      top: 12px;
-      left: 16px;
-      font-size: 14px;
-      pointer-events: none;
-      z-index: 2;
-    }
     #price {
       position: absolute;
-      top: 50%;
-      right: -70px;
-      transform: translateY(-50%);
-      font-size: 16px;
+      right: -80px;
+      font-size: 15px;
       font-weight: 600;
       pointer-events: none;
       white-space: nowrap;
+      transform: translateY(-50%);
+    }
+    #date {
+      position: absolute;
+      left: -90px;
+      font-size: 13px;
+      opacity: 0.7;
+      pointer-events: none;
+      white-space: nowrap;
+      transform: translateY(-50%);
     }
   </style>
 </head>
 <body>
   <div id="wrapper">
-    <div id="info">Bitcoin · Yearly Candles</div>
+    <div id="date"></div>
     <div id="price">Loading…</div>
     <div id="chart"></div>
   </div>
@@ -67,6 +67,7 @@
       },
       rightPriceScale: {
         visible: false,
+        mode: 1, // logarithmic
         scaleMargins: { top: 0.1, bottom: 0.1 },
       },
       handleScroll: false,
@@ -84,6 +85,14 @@
     });
 
     let priceLine = null;
+
+    function positionLabels(price) {
+      const y = series.priceToCoordinate(price);
+      if (y === null) return;
+
+      document.getElementById('price').style.top = y + 'px';
+      document.getElementById('date').style.top = y + 'px';
+    }
 
     async function loadYearlyCandles() {
       const res = await fetch('https://btcdollarcostaverage.com/api/v1/prices');
@@ -122,8 +131,10 @@
     }
 
     function updatePriceLine(price) {
+      const today = new Date().toISOString().slice(0, 10);
       document.getElementById('price').textContent =
         `$${price.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+      document.getElementById('date').textContent = today;
 
       if (priceLine) {
         series.removePriceLine(priceLine);
@@ -131,12 +142,15 @@
 
       priceLine = series.createPriceLine({
         price: price,
-        color: '#ffffff',
+        color: 'rgba(255,255,255,0.5)',
         lineWidth: 1,
-        lineStyle: LightweightCharts.LineStyle.Solid,
+        lineStyle: LightweightCharts.LineStyle.Dashed,
         axisLabelVisible: false,
         title: '',
       });
+
+      // Wait a frame so coordinates are ready
+      requestAnimationFrame(() => positionLabels(price));
     }
 
     async function updateCurrentPrice() {
@@ -154,6 +168,16 @@
 
     loadYearlyCandles();
     setInterval(updateCurrentPrice, 60_000);
+
+    // Reposition labels if window resizes
+    window.addEventListener('resize', () => {
+      if (priceLine) {
+        const price = parseFloat(document.getElementById('price').textContent.replace(/[^0-9.]/g, ''));
+        if (!isNaN(price)) positionLabels(price);
+      }
+    });
   </script>
 </body>
 </html>
+
+Push this version. Let me know if you want the date format changed or the labels positioned differently.
