@@ -14,11 +14,22 @@
       align-items: center;
       justify-content: center;
       height: 100vh;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      transition: background-image 0.5s ease;
+    }
+    #overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 1;
     }
     #wrapper {
       width: 50vw;
       height: 50vh;
       position: relative;
+      z-index: 2;
     }
     #chart {
       width: 100%;
@@ -42,7 +53,6 @@
       white-space: nowrap;
       transform: translateY(-50%);
     }
-    /* Extend the price line visually outside the chart */
     #price-line-extender {
       position: absolute;
       left: -50px;
@@ -56,6 +66,7 @@
   </style>
 </head>
 <body>
+  <div id="overlay"></div>
   <div id="wrapper">
     <div id="date"></div>
     <div id="price">Loading…</div>
@@ -64,6 +75,16 @@
   </div>
 
   <script>
+    // Random Unsplash background every 10 seconds
+    function updateBackground() {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const url = `https://source.unsplash.com/random/${width}x${height}/?nature,landscape,architecture&sig=${Date.now()}`;
+      document.body.style.backgroundImage = `url(${url})`;
+    }
+    updateBackground();
+    setInterval(updateBackground, 10_000);
+
     const currentYear = new Date().getFullYear();
 
     const chart = LightweightCharts.createChart(document.getElementById('chart'), {
