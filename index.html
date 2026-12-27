@@ -33,18 +33,19 @@
       },
     });
 
-    const series = chart.addCandlestickSeries(); // default colors
+    const series = chart.addCandlestickSeries();
 
     async function loadHistory() {
-      const res = await fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=365');
+      const res = await fetch('https://api.coingecko.com/api/v3/coins/bitcoin/ohlc?vs_currency=usd&days=365');
       const data = await res.json();
 
+      // CoinGecko returns [timestamp, open, high, low, close]
       const candles = data.map(k => ({
         time: Math.floor(k[0] / 1000),
-        open: parseFloat(k[1]),
-        high: parseFloat(k[2]),
-        low: parseFloat(k[3]),
-        close: parseFloat(k[4]),
+        open: k[1],
+        high: k[2],
+        low: k[3],
+        close: k[4],
       }));
 
       series.setData(candles);
@@ -53,17 +54,21 @@
 
     async function updateLatest() {
       try {
-        const res = await fetch('https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=2');
-        const data = await res.json();
-        const latest = data[data.length - 1];
+        // Get current price to update the last candle
+        const res = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd');
+        const priceData = await res.json();
+        const currentPrice = priceData.bitcoin.usd;
 
-        series.update({
-          time: Math.floor(latest[0] / 1000),
-          open: parseFloat(latest[1]),
-          high: parseFloat(latest[2]),
-          low: parseFloat(latest[3]),
-          close: parseFloat(latest[4]),
-        });
+        // Get the last candle from the series and update its close
+        const lastCandle = series.dataByIndex(series.data().length - 1);
+        if (lastCandle) {
+          series.update({
+            ...lastCandle,
+            close: currentPrice,
+            high: Math.max(lastCandle.high, currentPrice),
+            low: Math.min(lastCandle.low, currentPrice),
+          });
+        }
       } catch (e) {
         console.error('Update failed', e);
       }
@@ -74,3 +79,5 @@
   </script>
 </body>
 </html>
+
+If you still see an error, open the browser console (F12 → Console) and paste the exact error message here.
